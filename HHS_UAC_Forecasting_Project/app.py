@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import warnings
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -35,12 +36,48 @@ except ImportError:
     HAS_PLOTLY = False
 
 
+BASE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = BASE_DIR.parent
+
 DEFAULT_CSV_PATHS = [
-    "HHS_Unaccompanied_Alien_Children_Program.csv",
+    # 1. Primary: absolute path relative to this app.py file location (most resilient)
+    str(BASE_DIR / "data" / "HHS_Unaccompanied_Alien_Children_Program.csv"),
+    str(BASE_DIR / "HHS_Unaccompanied_Alien_Children_Program.csv"),
+    # 2. Relative to git repo root (Streamlit Cloud standard execution directory)
+    str(REPO_ROOT / "HHS_UAC_Forecasting_Project" / "data" / "HHS_Unaccompanied_Alien_Children_Program.csv"),
+    str(REPO_ROOT / "data" / "HHS_Unaccompanied_Alien_Children_Program.csv"),
+    str(REPO_ROOT / "HHS_Unaccompanied_Alien_Children_Program.csv"),
+    # 3. Relative to runtime working directory
+    str(Path.cwd() / "HHS_UAC_Forecasting_Project" / "data" / "HHS_Unaccompanied_Alien_Children_Program.csv"),
+    str(Path.cwd() / "data" / "HHS_Unaccompanied_Alien_Children_Program.csv"),
+    str(Path.cwd() / "HHS_Unaccompanied_Alien_Children_Program.csv"),
+    # 4. Standard fallback strings
+    "HHS_UAC_Forecasting_Project/data/HHS_Unaccompanied_Alien_Children_Program.csv",
     "data/HHS_Unaccompanied_Alien_Children_Program.csv",
+    "HHS_Unaccompanied_Alien_Children_Program.csv",
     "../data/HHS_Unaccompanied_Alien_Children_Program.csv",
-    "user_uploaded_files/ttl=63d/user_uploaded/HHS_Unaccompanied_Alien_Children_Program.csv",
 ]
+
+GITHUB_RAW_CSV_URL = (
+    "https://raw.githubusercontent.com/HARRY1104/HHS_UAC_FORCASTING_PROJECT/main/"
+    "HHS_UAC_Forecasting_Project/data/HHS_Unaccompanied_Alien_Children_Program.csv"
+)
+
+
+def find_default_csv_path() -> Optional[str]:
+    """
+    Dynamically finds the bundled HHS UAC CSV dataset across deployment configurations:
+    - Running from repo root (Streamlit Community Cloud default)
+    - Running inside HHS_UAC_Forecasting_Project directory
+    - Absolute path relative to __file__
+    """
+    for candidate in DEFAULT_CSV_PATHS:
+        try:
+            if candidate and os.path.exists(candidate) and os.path.isfile(candidate):
+                return candidate
+        except Exception:
+            continue
+    return None
 
 MODEL_NAMES = [
     "Random Forest Regressor",
@@ -1408,10 +1445,10 @@ def render_streamlit_app() -> None:
     if uploaded_file is not None:
         data_source = uploaded_file
     else:
-        for candidate in DEFAULT_CSV_PATHS:
-            if os.path.exists(candidate):
-                data_source = candidate
-                break
+        data_source = find_default_csv_path()
+        if data_source is None:
+            # Resilient cloud deployment fallback: stream directly from GitHub raw repository URL
+            data_source = GITHUB_RAW_CSV_URL
 
     if data_source is None:
         st.error(
@@ -2172,13 +2209,10 @@ def render_streamlit_app() -> None:
 # =====================================================================
 
 def run_cli_self_test() -> None:
-    csv_path = None
-    for candidate in DEFAULT_CSV_PATHS:
-        if os.path.exists(candidate):
-            csv_path = candidate
-            break
+    csv_path = find_default_csv_path()
     if csv_path is None:
-        raise FileNotFoundError("Could not locate HHS_Unaccompanied_Alien_Children_Program.csv")
+        # Fallback to remote URL for CLI testing if local files are missing
+        csv_path = GITHUB_RAW_CSV_URL
 
     df = load_and_prepare_data(csv_path)
     feat = engineer_features(df)

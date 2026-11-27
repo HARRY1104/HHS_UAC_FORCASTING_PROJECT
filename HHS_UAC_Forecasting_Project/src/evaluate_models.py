@@ -1,7 +1,13 @@
 import json
 import numpy as np
 import pandas as pd
-from run_pipeline import load_and_prepare_data, engineer_features, CSV_PATH
+try:
+    from data_pipeline import load_and_prepare_data, engineer_features, CSV_PATH
+except ImportError:
+    try:
+        from src.data_pipeline import load_and_prepare_data, engineer_features, CSV_PATH
+    except ImportError:
+        from HHS_UAC_Forecasting_Project.src.data_pipeline import load_and_prepare_data, engineer_features, CSV_PATH
 
 def compute_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict:
     mae = float(np.mean(np.abs(y_true - y_pred)))

@@ -1,11 +1,28 @@
+import os
 import warnings
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
 
 warnings.filterwarnings("ignore")
 
-CSV_PATH = "user_uploaded_files/ttl=63d/user_uploaded/HHS_Unaccompanied_Alien_Children_Program.csv"
+_SRC_DIR = Path(__file__).resolve().parent
+_PROJECT_DIR = _SRC_DIR.parent
+_REPO_ROOT = _PROJECT_DIR.parent
+
+_CANDIDATE_PATHS = [
+    _PROJECT_DIR / "data" / "HHS_Unaccompanied_Alien_Children_Program.csv",
+    _REPO_ROOT / "HHS_UAC_Forecasting_Project" / "data" / "HHS_Unaccompanied_Alien_Children_Program.csv",
+    _REPO_ROOT / "data" / "HHS_Unaccompanied_Alien_Children_Program.csv",
+    Path("HHS_UAC_Forecasting_Project/data/HHS_Unaccompanied_Alien_Children_Program.csv"),
+    Path("data/HHS_Unaccompanied_Alien_Children_Program.csv"),
+    Path("HHS_Unaccompanied_Alien_Children_Program.csv"),
+]
+
+CSV_PATH = str(
+    next((p for p in _CANDIDATE_PATHS if p.exists()), _PROJECT_DIR / "data" / "HHS_Unaccompanied_Alien_Children_Program.csv")
+)
 
 def load_and_prepare_data(csv_path: str) -> pd.DataFrame:
     df = pd.read_csv(csv_path).dropna(how="all").copy()
