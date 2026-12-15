@@ -1,0 +1,46 @@
+name: Keep Streamlit App Awake
+
+on:
+  schedule:
+    - cron: "0 */8 * * *" # Runs every 8 hours
+  workflow_dispatch:       # Allows manual testing from the Actions tab
+
+jobs:
+  ping-app:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Playwright & Chromium
+        run: |
+          pip install playwright
+          playwright install chromium
+
+      - name: Open App & Wake if Sleeping
+        env:
+          APP_URL: "https://your-app-name.streamlit.app/"
+        run: |
+          python - << 'EOF'
+          import os
+          from playwright.sync_api import sync_playwright
+
+          url = os.environ["APP_URL"]
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              page = browser.new_page()
+              page.goto(url, wait_until="networkidle", timeout=60000)
+
+              # Click the Streamlit wake-up button if the app is sleeping
+              wake_btn = page.get_by_role("button", name="Yes, get this app back up!")
+              if wake_btn.count() > 0:
+                  wake_btn.first.click()
+                  page.wait_for_timeout(15000)
+              else:
+                  # Let the WebSocket session settle briefly
+                  page.wait_for_timeout(5000)
+
+              browser.close()
+          EOF
