@@ -21,13 +21,13 @@ jobs:
 
       - name: Open App & Wake if Sleeping
         env:
-          APP_URL: "https://your-app-name.streamlit.app/"
+          APP_URL: "https://https://hhsuacforcastingproject-rz7dnmsr6pankspedrxmih.streamlit.app/"
         run: |
           python - << 'EOF'
           import os
           from playwright.sync_api import sync_playwright
 
-          url = os.environ["APP_URL"]
+          url = os.environ["https://hhsuacforcastingproject-rz7dnmsr6pankspedrxmih.streamlit.app/"]
           with sync_playwright() as p:
               browser = p.chromium.launch(headless=True)
               page = browser.new_page()
