@@ -3,7 +3,8 @@ name: Keep Streamlit App Awake
 on:
   schedule:
     - cron: "0 */8 * * *" # Runs every 8 hours
-  workflow_dispatch:       # Allows manual testing from the Actions tab
+  workflow_dispatch:
+       # Allows manual testing from the Actions tab
 
 jobs:
   ping-app:
