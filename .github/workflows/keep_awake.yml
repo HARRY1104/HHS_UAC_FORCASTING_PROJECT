@@ -2,9 +2,8 @@ name: Keep Streamlit App Awake
 
 on:
   schedule:
-    - cron: "0 */8 * * *" # Runs every 8 hours
-  workflow_dispatch:
-       # Allows manual testing from the Actions tab
+    - cron: "0 */6 * * *"   # Runs every 6 hours
+  workflow_dispatch:         # Allows manual testing from the Actions tab
 
 jobs:
   ping-app:
@@ -22,26 +21,33 @@ jobs:
 
       - name: Open App & Wake if Sleeping
         env:
-          APP_URL: "https://https://hhsuacforcastingproject-rz7dnmsr6pankspedrxmih.streamlit.app/"
+          APP_URL: "https://hhsuacforcastingproject-rz7dnmsr6pankspedrxmih.streamlit.app/"
         run: |
           python - << 'EOF'
           import os
           from playwright.sync_api import sync_playwright
 
-          url = os.environ["https://hhsuacforcastingproject-rz7dnmsr6pankspedrxmih.streamlit.app/"]
+          url = os.environ["APP_URL"]
           with sync_playwright() as p:
               browser = p.chromium.launch(headless=True)
               page = browser.new_page()
-              page.goto(url, wait_until="networkidle", timeout=60000)
+              resp = page.goto(url, wait_until="domcontentloaded", timeout=60000)
+              page.wait_for_timeout(8000)
+              print("HTTP status:", resp.status if resp else "None")
+              print("Title:", page.title())
 
-              # Click the Streamlit wake-up button if the app is sleeping
-              wake_btn = page.get_by_role("button", name="Yes, get this app back up!")
-              if wake_btn.count() > 0:
-                  wake_btn.first.click()
-                  page.wait_for_timeout(15000)
-              else:
-                  # Let the WebSocket session settle briefly
+              woke = False
+              for target in [page, *page.frames]:
+                  wake_btn = target.get_by_role("button", name="Yes, get this app back up!")
+                  if wake_btn.count() > 0:
+                      wake_btn.first.click()
+                      page.wait_for_timeout(45000)
+                      print("App was sleeping — clicked wake-up button.")
+                      woke = True
+                      break
+
+              if not woke:
                   page.wait_for_timeout(5000)
-
+                  print("App is already awake.")
               browser.close()
           EOF
